@@ -1,1 +1,26 @@
-{"id":"./","name":"Retro Rivals — Two Player Football","short_name":"Retro Rivals","description":"Local pass-and-play arcade football for two players.","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#101923","theme_color":"#101923","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "id": "./",
+  "name": "Retro Rivals",
+  "short_name": "Retro Rivals",
+  "description": "Local pass-and-play arcade football for two players.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#182345",
+  "theme_color": "#182345",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

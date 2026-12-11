@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#101b28" />
+    <meta name="theme-color" content="#182345" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
@@ -16,55 +16,43 @@
     <link rel="apple-touch-icon" href="icon-180.png" />
     <link rel="icon" href="icon-192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=4" />
-    <title>Retro Rivals • Stadium Edition</title>
+    <link
+      rel="preload"
+      href="rivals-pixel.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="styles.css?v=5" />
+    <title>Retro Rivals</title>
   </head>
   <body>
     <main id="app">
       <header class="masthead">
         <a class="wordmark" href="./" aria-label="Retro Rivals home"
-          ><span class="brand-mark">RR</span><span>RETRO <b>RIVALS</b></span></a
+          >RETRO <b>RIVALS</b></a
         >
-        <div class="edition"><i></i> SATURDAY NIGHT FOOTBALL</div>
+        <span class="edition">2 PLAYER FOOTBALL</span>
         <div class="header-actions">
-          <button id="sound" class="icon-button" aria-label="Enable sound">
-            SOUND OFF</button
-          ><button id="help" class="icon-button" aria-label="How to play">
-            ?
-          </button>
+          <button id="sound" aria-label="Enable sound">SOUND OFF</button
+          ><button id="help" aria-label="How to play">?</button>
         </div>
       </header>
       <section id="setup">
-        <div class="cover">
-          <div class="cover-copy">
-            <span class="eyebrow">THE COUCH IS YOUR STADIUM.</span>
-            <h1>BIG PLAYS.<br />OLD SCHOOL.<br /><em>NEW RIVALRY.</em></h1>
-            <p>
-              Two players. One screen. Call your shot, find the open man, and
-              bring it home.
-            </p>
-            <span class="cover-stamp"
-              >PASS & PLAY <span>★</span> BUILT FOR TWO</span
-            >
-          </div>
-          <div class="cover-art">
-            <canvas
-              id="coverField"
-              width="680"
-              height="440"
-              aria-label="Original pixel football stadium illustration"
-            ></canvas>
-            <div class="cover-caption">
-              <span>UNDER THE LIGHTS</span><b>YOUR NEXT GREAT GAME.</b>
-            </div>
-          </div>
+        <div class="title-screen">
+          <div class="title-kicker">ONE PHONE. TWO RIVALS.</div>
+          <h1>RETRO<br /><span>RIVALS</span></h1>
+          <canvas
+            id="coverField"
+            width="640"
+            height="240"
+            aria-label="Pixel football stadium"
+          ></canvas>
+          <p class="title-caption">PASS. RUN. SCORE. PASS THE PHONE.</p>
         </div>
         <div class="setup-bottom">
           <div class="team-picker">
-            <div class="picker-heading">
-              <span class="team-index">01</span
-              ><span class="eyebrow">HOME TEAM</span>
-            </div>
+            <h2>PLAYER 1</h2>
             <input
               id="n0"
               maxlength="15"
@@ -74,10 +62,7 @@
             <div class="colors" id="c0"></div>
           </div>
           <div class="team-picker">
-            <div class="picker-heading">
-              <span class="team-index">02</span
-              ><span class="eyebrow">AWAY TEAM</span>
-            </div>
+            <h2>PLAYER 2</h2>
             <input
               id="n1"
               maxlength="15"
@@ -87,32 +72,25 @@
             <div class="colors" id="c1"></div>
           </div>
           <div class="match-settings">
-            <div class="settings-row">
-              <label
-                >QUARTERS<select id="duration">
-                  <option value="60">1 minute</option>
-                  <option value="120" selected>2 minutes</option>
-                  <option value="180">3 minutes</option>
-                </select></label
-              ><label
-                >DEFENSE<select id="difficulty">
-                  <option value="0">Rookie</option>
-                  <option value="1" selected>Pro</option>
-                  <option value="2">All-Star</option>
-                </select></label
-              >
-            </div>
-            <button id="start" class="primary kickoff">
-              LET’S PLAY <span>↗</span></button
-            ><button id="resume" class="resume" hidden>
-              CONTINUE YOUR GAME →
-            </button>
+            <label
+              >QUARTER LENGTH<select id="duration">
+                <option value="60">1 MINUTE</option>
+                <option value="120" selected>2 MINUTES</option>
+                <option value="180">3 MINUTES</option>
+              </select></label
+            >
+            <label
+              >DIFFICULTY<select id="difficulty">
+                <option value="0">EASY</option>
+                <option value="1" selected>MEDIUM</option>
+                <option value="2">HARD</option>
+              </select></label
+            >
+            <button id="start" class="primary">KICK OFF</button>
+            <button id="resume" class="secondary" hidden>CONTINUE GAME</button>
           </div>
         </div>
-        <div class="setup-foot">
-          <span>16 PLAYS · 5 FORMATIONS · ENDLESS GRUDGES</span
-          ><span>FREE. OFFLINE READY. ALL FOOTBALL.</span>
-        </div>
+        <p class="setup-foot">OFFENSE ONLY / SWITCH PLAYERS AFTER EACH DRIVE</p>
       </section>
       <section id="game" hidden>
         <div class="scoreboard">
@@ -120,54 +98,49 @@
             <div class="team-badge" id="badge0">P1</div>
             <div class="team-meta">
               <span class="name" id="team0"></span
-              ><span id="pos0" class="pos"></span>
+              ><span class="pos" id="pos0"></span>
             </div>
             <strong id="score0">0</strong>
           </div>
           <div class="score-clock">
             <span id="quarter">1ST QUARTER</span><strong id="clock">2:00</strong
-            ><span id="down">1ST & 10</span>
+            ><span id="down">1ST &amp; 10</span>
           </div>
           <div class="score-team away">
             <strong id="score1">0</strong>
             <div class="team-meta">
               <span class="name" id="team1"></span
-              ><span id="pos1" class="pos"></span>
+              ><span class="pos" id="pos1"></span>
             </div>
             <div class="team-badge" id="badge1">P2</div>
           </div>
         </div>
         <div class="field-wrap">
-          <div class="broadcast-tag">
-            <i></i><span id="broadcast">RIVALS FIELD · LIVE</span>
-          </div>
+          <span id="broadcast" class="broadcast-tag">RIVALS FIELD</span>
           <button id="pause" class="field-pause" aria-label="Pause game">
-            Ⅱ</button
-          ><canvas
+            II
+          </button>
+          <canvas
             id="field"
-            width="1100"
-            height="580"
+            width="960"
+            height="480"
             tabindex="0"
-            aria-label="Football field. Drag backward to aim a pass. Swipe or use arrow keys to juke."
+            aria-label="Football field. Drag backward to aim and release to pass. Tap the blue circle to hand off. Swipe to dodge or dive."
           ></canvas>
           <div id="overlay" class="overlay" hidden>
             <div id="overlayContent"></div>
           </div>
-          <div class="field-vignette"></div>
         </div>
         <div class="drive-strip">
-          <span
-            ><i class="status-dot"></i
-            ><strong id="status">CALL YOUR PLAY</strong></span
-          ><span id="detail"></span
-          ><span id="driveStats" class="drive-stats"></span>
+          <strong id="status">CHOOSE YOUR PLAY</strong><span id="detail"></span
+          ><span id="driveStats"></span>
         </div>
         <div id="ready" class="play-area">
           <div class="play-heading">
-            <span class="eyebrow">CALL THE NEXT PLAY</span>
+            <span>YOUR NEXT PLAY</span>
             <div>
-              <button id="flip" class="text-button">FLIP ⇅</button
-              ><button id="playbook" class="text-button">PLAYBOOK ↗</button>
+              <button id="flip">FLIP PLAY</button
+              ><button id="playbook">CHANGE PLAY</button>
             </div>
           </div>
           <div id="playCards" class="play-cards"></div>
@@ -177,100 +150,85 @@
               <button id="fg" class="secondary">FIELD GOAL</button
               ><button id="punt" class="secondary">PUNT</button>
             </div>
-            <button id="snap" class="primary">
-              SNAP THE BALL <span>→</span>
-            </button>
+            <button id="snap" class="primary">SNAP BALL</button>
           </div>
         </div>
         <div id="live" class="live-controls" hidden>
           <div class="control-guide">
-            <span id="liveLabel" class="eyebrow">READ THE FIELD</span>
-            <p id="hint"></p>
+            <strong id="liveLabel">PASS OR RUN</strong><span id="hint"></span>
           </div>
           <div class="live-buttons">
             <button id="up" class="secondary" aria-label="Juke up">
-              ↑ JUKE</button
-            ><button id="throwType" class="secondary">ARC PASS</button
+              DODGE UP</button
+            ><button id="throwType" class="secondary">HIGH PASS</button
             ><button id="run" class="primary">HANDOFF</button
             ><button id="downBtn" class="secondary" aria-label="Juke down">
-              ↓ JUKE
+              DODGE DOWN
             </button>
           </div>
         </div>
         <footer class="game-footer">
-          <span
-            >RR <b>RETRO RIVALS</b>
-            <span class="version">STADIUM EDITION / 04</span></span
-          ><button id="reset" class="text-button">NEW GAME</button
-          ><button id="fullscreen" class="text-button">EXPAND ↗</button>
+          <span>PASS &amp; PLAY</span><button id="reset">NEW GAME</button
+          ><button id="fullscreen">FULLSCREEN</button>
         </footer>
       </section>
       <dialog id="playbookDialog">
         <div class="dialog-top">
-          <div>
-            <span class="eyebrow">THE OFFENSIVE PLAYBOOK</span>
-            <h2>Make your next move.</h2>
-          </div>
-          <button
-            id="closePlaybook"
-            class="icon-button"
-            aria-label="Close playbook"
-          >
-            ✕
-          </button>
+          <h2>CHANGE PLAY</h2>
+          <button id="closePlaybook" aria-label="Close playbook">X</button>
         </div>
-        <p class="dialog-description">
-          Choose a concept. Flip it to attack either sideline.
-        </p>
+        <p>CHOOSE A PLAY. TAP THE FIELD TO SNAP.</p>
         <div id="allPlays" class="all-plays"></div>
       </dialog>
       <dialog id="helpDialog">
         <div class="dialog-top">
-          <div>
-            <span class="eyebrow">THE QUICK HUDDLE</span>
-            <h2>Let the game come to you.</h2>
-          </div>
-          <button id="closeHelp" class="icon-button" aria-label="Close help">
-            ✕
-          </button>
+          <h2>HOW TO PLAY</h2>
+          <button id="closeHelp" aria-label="Close help">X</button>
         </div>
         <div class="help-grid">
           <article>
-            <b>01 / CALL IT</b>
+            <h3>PASS</h3>
             <p>
-              Choose a play card. Colored lines show each receiver’s route. Flip
-              the formation or open the full playbook.
+              Touch the field to snap. Pull back to aim the dotted arc. Release
+              to throw. Lead the receiver.
+            </p>
+            <p>
+              Second finger or right click switches high and bullet passes. Drag
+              forward to run with the quarterback.
             </p>
           </article>
           <article>
-            <b>02 / THROW IT</b>
+            <h3>RUN</h3>
             <p>
-              Snap, then pull backward anywhere on the field. Lead the receiver
-              with the landing ring. Release to throw. Second finger or
-              right-click switches arc and bullet.
+              Tap the blue circle under the running back to hand off. The ball
+              carrier runs forward automatically.
+            </p>
+            <p>
+              Swipe up or down to dodge. Swipe forward to dive. Swipe backward
+              to slow down. On keyboard use W/S, A to dive, D to slow down.
+              Arrow keys also work.
             </p>
           </article>
           <article>
-            <b>03 / BREAK FREE</b>
+            <h3>KICK</h3>
             <p>
-              Runners go forward automatically. Swipe or use ↑ / ↓ to juke,
-              forward / → to dive, backward / ← to hesitate. Space snaps or
-              hands off.
+              First tap sets power. Second tap sets accuracy. Stop the marker in
+              the green.
             </p>
           </article>
           <article>
-            <b>04 / SHARE THE GLORY</b>
+            <h3>PASS THE PHONE</h3>
             <p>
-              Pass the device at every possession change. The accelerated clock
-              runs during live action and stops while you call plays.
+              Play offense until a score, punt, or turnover. The next player
+              gets a private handoff screen. The clock stops between plays.
             </p>
           </article>
         </div>
       </dialog>
     </main>
-    <script src="playbook.js?v=4"></script>
-    <script src="stadium.js?v=4"></script>
-    <script src="game.js?v=4"></script>
+    <script src="playbook.js?v=5"></script>
+    <script src="stadium.js?v=5"></script>
+    <script src="game.js?v=5"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
         navigator.serviceWorker.register("./sw.js").catch(() => {});

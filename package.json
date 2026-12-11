@@ -1,0 +1,11 @@
+{
+  "name": "retro-rivals",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Local two-player pixel football",
+  "scripts": {
+    "test": "node --test tests/game.test.cjs",
+    "check": "node --check game.js && node --check stadium.js && node --check playbook.js && node --check sw.js",
+    "start": "python3 -m http.server 4173"
+  }
+}

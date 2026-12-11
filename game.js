@@ -1,4 +1,4 @@
-/* Retro Rivals / Stadium Edition. Original pass-and-play football engine. */
+/* Retro Rivals. Original pass-and-play arcade football engine. */
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -12,14 +12,14 @@
   const CLOCK_RATE = 1.5,
     SAVE = "retro-rivals-stadium-v4";
   const palette = [
-    "#4c9fe3",
-    "#e5704c",
-    "#4daa88",
-    "#e8b54e",
-    "#9a81ca",
-    "#dedccf",
-    "#45627c",
-    "#d98ca2",
+    "#2877d7",
+    "#d9403b",
+    "#278d49",
+    "#e8ba2d",
+    "#7839ae",
+    "#e7e8ec",
+    "#26395e",
+    "#ee782b",
   ];
   const s = {
     mode: "setup",
@@ -62,6 +62,7 @@
     ot: false,
     otDrives: 0,
     opening: 0,
+    period: null,
     deadTime: 0,
     afterDead: null,
     flash: "",
@@ -82,7 +83,7 @@
     accumulator = 0,
     hudTimer = 0,
     helpResume = null,
-    pausedFrom = null;
+    resumeAction = null;
   function sound(kind) {
     if (!soundOn) return;
     try {
@@ -172,24 +173,22 @@
     $("run").textContent = s.flight
       ? "IN FLIGHT"
       : pocket
-        ? s.elapsed < 1.2
-          ? "HANDOFF"
-          : "SCRAMBLE"
+        ? "HANDOFF"
         : "DIVE →";
     $("run").disabled = !!s.flight || s.dive > 0;
     $("throwType").textContent =
-      s.passType === "bullet" ? "BULLET PASS" : "ARC PASS";
+      s.passType === "bullet" ? "BULLET PASS" : "HIGH PASS";
     $("throwType").disabled = !pocket;
     $("liveLabel").textContent = s.flight
       ? "LEAD THE RECEIVER"
       : pocket
-        ? "READ THE FIELD"
+        ? "PASS OR RUN"
         : "MAKE THEM MISS";
     $("hint").textContent = s.flight
       ? "Follow the ball. Get ready to run after the catch."
       : pocket
-        ? "Pull back to aim. Release to throw. Right-click / second tap for bullet."
-        : "↑ / ↓ or swipe to juke · → to dive · ← to hesitate";
+        ? "Pull back to pass. Tap the blue circle to run."
+        : "Swipe up / down to dodge. Forward to dive. Back to slow down.";
     $("playDescription").textContent = s.play.read;
     $("flip").classList.toggle("active", s.flip);
     $("flip").setAttribute("aria-pressed", String(s.flip));
@@ -199,10 +198,12 @@
       "final",
       "conversion",
       "kick",
+      "period",
+      "pause",
     ].includes(s.mode);
   }
   function save() {
-    if (!["ready", "handoff", "conversion"].includes(s.mode)) return;
+    if (!["ready", "handoff", "conversion", "period"].includes(s.mode)) return;
     try {
       const keys = [
         "names",
@@ -221,6 +222,7 @@
         "ot",
         "otDrives",
         "opening",
+        "period",
         "drivePlays",
         "driveYards",
         "stats",
@@ -279,6 +281,7 @@
       "ot",
       "otDrives",
       "opening",
+      "period",
       "drivePlays",
       "driveYards",
       "stats",
@@ -286,7 +289,8 @@
       if (old[key] !== undefined) s[key] = old[key];
     s.play = plays.find((p) => p.id === old.playId) || plays[0];
     showGame();
-    if (mode === "handoff")
+    if (mode === "period" && s.period) showPeriod();
+    else if (mode === "handoff")
       handoff("The game is right where you left it.", s.los);
     else if (mode === "conversion") showConversion();
     else prepare(false);
@@ -338,6 +342,9 @@
     s.difficulty = +$("difficulty").value;
     s.ot = false;
     s.otDrives = 0;
+    s.period = null;
+    resumeAction = null;
+    helpResume = null;
     s.conv = false;
     s.flip = false;
     s.stats = [
@@ -398,7 +405,7 @@
     if (!s.choices.length) s.choices = [s.play, plays[5], plays[13]];
     s.formationName =
       formations[s.play.formation].name + (s.flip ? " · FLIPPED" : "");
-    const drop = s.play.formation === "tight" ? 3.8 : 5.3;
+    const drop = s.play.formation === "tight" ? 2.6 : 4.1;
     s.qb = entity(s.los - drop, 26.65, "QB", { number: 7 });
     s.receivers = build(s.play, s.los, s.flip).map((r, i) =>
       entity(r.x, r.y, i === 4 ? "RB" : i === 2 ? "TE" : "WR", {
@@ -440,7 +447,7 @@
           {
             number: 24 + i,
             mark: r,
-            reaction: 0.16 + Math.random() * 0.18,
+            reaction: 0.4 + Math.random() * 0.3 - s.difficulty * 0.06,
             zoneX: s.los + 10 + (i % 2) * 7,
             zoneY: 5 + i * 10.6,
           },
@@ -452,7 +459,7 @@
         number: 31,
         zoneX: s.los + 20,
         zoneY: 16,
-        reaction: 0.25,
+        reaction: 0.55,
       }),
     );
     s.defense.push(
@@ -460,7 +467,7 @@
         number: 33,
         zoneX: s.los + 20,
         zoneY: 38,
-        reaction: 0.33,
+        reaction: 0.65,
       }),
     );
     s.carrier = s.qb;
@@ -558,9 +565,55 @@
       [{ label: `${s.names[s.pos]} · START DRIVE`, fn: () => prepare(true) }],
     );
   }
-  function nextPeriod(fn) {
+  function continueGame(next) {
+    if (next.type === "drive") handoff(next.reason, next.spot);
+    else prepare(true);
+  }
+  function finishPeriod() {
+    const period = s.period;
+    s.period = null;
+    if (period.kind === "halftime") handoff("The second half is underway.", 25);
+    else if (period.kind === "overtime")
+      handoff("Overtime. Make this drive count.", 25);
+    else continueGame(period.next);
+  }
+  function showPeriod() {
+    s.mode = "period";
+    const kind = s.period.kind;
+    overlay(
+      kind === "halftime"
+        ? "HALFTIME"
+        : kind === "overtime"
+          ? "ALL SQUARE"
+          : "END OF QUARTER",
+      kind === "halftime"
+        ? "Switch ends. Settle scores."
+        : kind === "overtime"
+          ? "Overtime."
+          : `${ord(s.q)} quarter`,
+      kind === "halftime"
+        ? `${s.names[s.pos]} receives the second-half kickoff.`
+        : kind === "overtime"
+          ? "Each team gets a possession. Keep trading drives until someone breaks the tie."
+          : `${s.names[0]} ${s.scores[0]} — ${s.scores[1]} ${s.names[1]}`,
+      [
+        {
+          label:
+            kind === "halftime"
+              ? "START SECOND HALF"
+              : kind === "overtime"
+                ? "START OVERTIME"
+                : "KEEP IT GOING",
+          fn: finishPeriod,
+        },
+      ],
+    );
+    updateHUD();
+    save();
+  }
+  function nextPeriod(next) {
     if (s.clock > 0 || s.ot) {
-      fn();
+      continueGame(next);
       return;
     }
     if (s.q < 4) {
@@ -569,47 +622,19 @@
       if (s.q === 3) {
         s.pos = 1 - s.opening;
         s.conv = false;
-        s.mode = "handoff";
-        overlay(
-          "HALFTIME",
-          "Switch ends. Settle scores.",
-          `${s.names[s.pos]} receives the second-half kickoff.`,
-          [
-            {
-              label: "START SECOND HALF",
-              fn: () => handoff("The second half is underway.", 25),
-            },
-          ],
-        );
-        updateHUD();
+        s.period = { kind: "halftime" };
+        showPeriod();
         return;
       }
-      s.mode = "handoff";
-      overlay(
-        "END OF QUARTER",
-        `${ord(s.q)} quarter`,
-        `${s.names[0]} ${s.scores[0]} — ${s.scores[1]} ${s.names[1]}`,
-        [{ label: "KEEP IT GOING", fn }],
-      );
-      updateHUD();
+      s.period = { kind: "quarter", next };
+      showPeriod();
       return;
     }
     if (s.scores[0] === s.scores[1]) {
       s.ot = true;
       s.otDrives = 0;
-      s.mode = "handoff";
-      overlay(
-        "ALL SQUARE",
-        "Overtime.",
-        "Each team gets a possession. Keep trading drives until someone breaks the tie.",
-        [
-          {
-            label: "START OVERTIME",
-            fn: () => handoff("Overtime. Make this drive count.", 25),
-          },
-        ],
-      );
-      updateHUD();
+      s.period = { kind: "overtime" };
+      showPeriod();
     } else finishGame();
   }
   function switchPoss(reason, spot) {
@@ -622,7 +647,7 @@
       }
       if (s.otDrives >= 2) s.otDrives = 0;
     }
-    nextPeriod(() => handoff(reason, spot));
+    nextPeriod({ type: "drive", reason, spot });
   }
   function finishGame() {
     s.mode = "final";
@@ -707,9 +732,14 @@
       dead("NO GOOD", () => conversionResult(0));
       return;
     }
-    if (kind === "interception") {
-      dead("INTERCEPTED!", () =>
-        switchPoss("The defense takes it away.", spot >= 100 ? 20 : 100 - spot),
+    if (kind === "interception" || kind === "fumble") {
+      dead(kind === "fumble" ? "FUMBLE!" : "INTERCEPTED!", () =>
+        switchPoss(
+          kind === "fumble"
+            ? "Fumble. The defense recovers."
+            : "The defense takes it away.",
+          spot >= 100 ? 20 : 100 - spot,
+        ),
       );
       return;
     }
@@ -750,7 +780,7 @@
     }
     if (!s.ot && kind !== "incomplete" && kind !== "out")
       s.clock = Math.max(0, s.clock - 4);
-    dead(label, () => nextPeriod(() => prepare(true)));
+    dead(label, () => nextPeriod({ type: "play" }));
   }
   function aim(vx, vy) {
     let dx = (vx / art.PX) * 2.65,
@@ -784,7 +814,7 @@
       ty: a.y,
       t: 0,
       duration: clamp(0.26 + a.yards / (bullet ? 43 : 31), 0.3, 1.85),
-      arc: bullet ? 16 : Math.min(64, 30 + a.yards * 0.85),
+      arc: bullet ? 12 : Math.min(84, 34 + a.yards * 1.05),
       bullet,
       claimed: false,
     };
@@ -826,10 +856,8 @@
   }
   function runAction() {
     if (s.mode !== "live" || s.flight || !s.carrier) return;
-    if (s.carrier === s.qb && !s.qb.running) {
-      if (s.elapsed < 1.2) handoffRB();
-      else scramble();
-    } else dive();
+    if (s.carrier === s.qb && !s.qb.running) handoffRB();
+    else dive();
   }
   function juke(dir) {
     if (
@@ -928,7 +956,8 @@
       t = f.t / f.duration;
     // Lob passes clear underneath defenders; only the descending catch window is live.
     const height = Math.sin(Math.PI * clamp(t, 0, 1)) * f.arc;
-    if (t > 0.55 && height < 22) {
+    const inBounds = s.ball.y >= 0 && s.ball.y <= 53.3;
+    if (inBounds && t > (f.bullet ? 0.12 : 0.6) && height < 24) {
       const eligible = s.receivers
         .filter((p) => distance(p, s.ball) < (f.bullet ? 1.7 : 2.05))
         .sort((a, b) => distance(a, s.ball) - distance(b, s.ball));
@@ -949,7 +978,7 @@
       }
     }
     if (t >= 1) {
-      if (f.ty < 0 || f.ty > 53.3) {
+      if (f.ty < 0 || f.ty > 53.3 || f.tx < 0 || f.tx > 110) {
         endPlay("incomplete", s.los);
         return;
       }
@@ -981,7 +1010,7 @@
       return;
     }
     if (s.mode !== "live") return;
-    const slow = s.drag && s.carrier === s.qb && !s.qb.running ? 0.42 : 1,
+    const slow = s.drag && s.carrier === s.qb && !s.qb.running ? 0.3 : 1,
       sim = dt * slow;
     s.elapsed += sim;
     if (!s.ot && !s.conv) s.clock = Math.max(0, s.clock - sim * CLOCK_RATE);
@@ -993,6 +1022,7 @@
       p.prevX = p.x;
       p.prevY = p.y;
       p.catchPose = Math.max(0, p.catchPose - sim);
+      p.throwPose = Math.max(0, (p.throwPose || 0) - sim);
     }
     if (s.carrier === s.qb && !s.qb.running)
       move(s.qb, s.los - 6.4, 26.65, 1.8, sim);
@@ -1090,7 +1120,7 @@
       }
       let tx,
         ty,
-        speed = [6.1, 6.9, 7.6][s.difficulty];
+        speed = [6.4, 7.5, 8.5][s.difficulty];
       const pocket = s.carrier === s.qb && !s.qb.running;
       if (d.type === "DL") {
         const block = d.block;
@@ -1122,10 +1152,16 @@
         if (blocker && s.elapsed < 7) {
           speed *= 0.38;
         }
-      } else if (s.flight && s.flight.t > d.reaction) {
-        tx = s.flight.tx;
-        ty = clamp(s.flight.ty, 1, 52);
-        speed *= 0.92;
+      } else if (
+        s.flight &&
+        s.flight.t > d.reaction &&
+        (distance(d, { x: s.flight.tx, y: s.flight.ty }) < 13 ||
+          s.flight.t / s.flight.duration > 0.75)
+      ) {
+        const landing = { x: s.flight.tx, y: clamp(s.flight.ty, 1, 52) };
+        tx = landing.x;
+        ty = landing.y;
+        speed *= 0.9;
       } else if (s.scheme === "man" || (d.mark && s.elapsed < 1.1)) {
         tx = d.mark?.x + 1.8 || d.zoneX;
         ty = d.mark?.y ?? d.zoneY;
@@ -1172,6 +1208,14 @@
         p.fallen = true;
         d.fallen = true;
         emit(p, "#d0c49d", 9);
+        if (
+          p !== s.qb &&
+          p.x > 0 &&
+          Math.random() < [0.004, 0.008, 0.012][s.difficulty]
+        ) {
+          endPlay("fumble", p.x);
+          return;
+        }
         endPlay(
           p.x <= 0 ? "safety" : p === s.qb && !s.qb.running ? "sack" : "tackle",
           p.x,
@@ -1262,9 +1306,27 @@
       switchPoss("The field goal is good!", 25);
     } else switchPoss("The field goal is wide.", Math.max(20, 107 - s.los));
   }
+  function captureScreen() {
+    return {
+      mode: s.mode,
+      nodes: [...$("overlayContent").childNodes],
+      hidden: $("overlay").hidden,
+      resumeAction,
+      kickElapsed: s.kick ? performance.now() - s.kick.start : 0,
+    };
+  }
+  function restoreScreen(screen) {
+    s.mode = screen.mode;
+    resumeAction = screen.resumeAction;
+    $("overlayContent").replaceChildren(...screen.nodes);
+    $("overlay").hidden = screen.hidden;
+    if (s.kick) s.kick.start = performance.now() - screen.kickElapsed;
+    updateHUD();
+  }
   function pause() {
-    if (!["ready", "live", "dead"].includes(s.mode)) return;
-    pausedFrom = s.mode;
+    if (!["ready", "live", "dead", "kick"].includes(s.mode)) return;
+    const screen = captureScreen();
+    resumeAction = () => restoreScreen(screen);
     s.mode = "pause";
     s.drag = null;
     s.aim = null;
@@ -1275,11 +1337,7 @@
       [
         {
           label: "BACK TO THE GAME",
-          fn: () => {
-            s.mode = pausedFrom;
-            hideOverlay();
-            updateHUD();
-          },
+          fn: resumeAction,
         },
         { label: "HOW TO PLAY", fn: openHelp },
       ],
@@ -1292,6 +1350,9 @@
     s.flight = null;
     s.drag = null;
     s.kick = null;
+    s.period = null;
+    resumeAction = null;
+    helpResume = null;
     s.flashTime = 0;
     hideOverlay();
     $("game").hidden = true;
@@ -1299,8 +1360,8 @@
     $("resume").hidden = true;
   }
   function openHelp() {
-    if (s.mode === "live") {
-      helpResume = "live";
+    if (["live", "dead", "kick"].includes(s.mode)) {
+      helpResume = captureScreen();
       s.mode = "pause";
       s.drag = null;
       s.aim = null;
@@ -1379,7 +1440,7 @@
       if (Math.hypot(dx, dy) < 12) {
         const bx = (s.rb.x - s.cam) * art.PX,
           by = art.TOP + s.rb.y * art.PY;
-        if (Math.hypot(p.x - bx, p.y - by) < 35 && s.elapsed < 1.2) handoffRB();
+        if (Math.hypot(p.x - bx, p.y - by) < 35) handoffRB();
       } else throwBall(-dx, -dy);
     } else if (s.carrier) {
       if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 22) {
@@ -1399,6 +1460,7 @@
   document.addEventListener("keydown", (e) => {
     if (
       /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) ||
+      (e.target.tagName === "BUTTON" && e.key === " ") ||
       $("playbookDialog").open ||
       $("helpDialog").open
     )
@@ -1419,20 +1481,18 @@
     if (!keys.includes(e.key) || e.repeat) return;
     e.preventDefault();
     if (e.key === "Escape") {
-      if (s.mode === "pause" && pausedFrom) {
-        s.mode = pausedFrom;
-        hideOverlay();
-        updateHUD();
-      } else pause();
+      if (s.mode === "pause" && resumeAction) resumeAction();
+      else pause();
       return;
     }
     if (e.key === " ") {
-      if (s.mode === "ready") snap();
+      if (s.mode === "kick") kickTap();
+      else if (s.mode === "ready") snap();
       else runAction();
     } else if (e.key === "ArrowUp" || e.key === "w") juke(-1);
     else if (e.key === "ArrowDown" || e.key === "s") juke(1);
-    else if (e.key === "ArrowRight" || e.key === "d") dive();
-    else if (e.key === "ArrowLeft" || e.key === "a") hesitate();
+    else if (e.key === "ArrowRight" || e.key === "a") dive();
+    else if (e.key === "ArrowLeft" || e.key === "d") hesitate();
     else if (e.key === "b") togglePass();
   });
   $("start").onclick = start;
@@ -1457,9 +1517,9 @@
   $("closeHelp").onclick = () => $("helpDialog").close();
   $("helpDialog").addEventListener("close", () => {
     if (helpResume) {
-      s.mode = helpResume;
+      const screen = helpResume;
       helpResume = null;
-      updateHUD();
+      restoreScreen(screen);
     }
   });
   $("sound").onclick = () => {
@@ -1476,7 +1536,8 @@
       reset();
       return;
     }
-    pausedFrom = s.mode;
+    const screen = captureScreen();
+    resumeAction = () => restoreScreen(screen);
     s.mode = "pause";
     s.drag = null;
     s.aim = null;
@@ -1487,11 +1548,7 @@
       [
         {
           label: "KEEP PLAYING",
-          fn: () => {
-            s.mode = pausedFrom;
-            hideOverlay();
-            updateHUD();
-          },
+          fn: resumeAction,
         },
         { label: "NEW GAME", fn: reset },
       ],
@@ -1505,7 +1562,7 @@
         .catch(() => {});
   };
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && s.mode === "live") pause();
+    if (document.hidden && ["live", "dead", "kick"].includes(s.mode)) pause();
   });
   // Handle PWA updates with one clean reload at a safe screen, never mid-play.
   let updatePending = false;
@@ -1547,13 +1604,11 @@
     return Math.max(43, 110 - (canvas.width || 1100) / art.PX);
   }
   function resizeField() {
-    const portrait =
-      window.innerWidth < 600 && window.innerHeight > window.innerWidth;
-    canvas.width = portrait ? 720 : 1100;
-    canvas.height =
-      window.innerHeight < 600 && window.innerWidth > window.innerHeight
-        ? 420
-        : 580;
+    canvas.width =
+      window.innerWidth < 600 && window.innerHeight > window.innerWidth
+        ? 720
+        : art.W;
+    canvas.height = art.H;
     canvas.style.aspectRatio = `${canvas.width}/${canvas.height}`;
     s.cam = clamp(s.cam, -12, cameraLimit());
   }
