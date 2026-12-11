@@ -378,6 +378,8 @@
   }
   function prepare(deal = true) {
     hideOverlay();
+    s.los = clamp(Math.round(s.los), 1, 99);
+    s.line = clamp(Math.round(s.line), s.los, 100);
     s.mode = "ready";
     s.elapsed = 0;
     s.flight = null;
@@ -538,7 +540,7 @@
     canvas.focus({ preventScroll: true });
   }
   function handoff(reason, spot) {
-    s.los = clamp(spot, 1, 99);
+    s.los = clamp(Math.round(spot), 1, 99);
     s.line = Math.min(100, s.los + 10);
     s.down = 1;
     s.conv = false;
@@ -715,8 +717,7 @@
   function endPlay(kind, spot) {
     if (s.mode !== "live") return;
     spot = clamp(spot, 0, 100);
-    const oldLos = s.los,
-      gain = spot - oldLos;
+    const oldLos = s.los;
     if (kind === "td") {
       dead("TOUCHDOWN!", () => {
         if (s.conv) conversionResult(2);
@@ -753,9 +754,10 @@
       s.down++;
       label = "INCOMPLETE";
     } else {
+      s.los = clamp(Math.round(spot), 1, 99);
+      const gain = s.los - oldLos;
       s.driveYards += gain;
       s.stats[s.pos].yards += gain;
-      s.los = clamp(spot, 1, 99);
       if (s.los >= s.line - 0.03) {
         s.down = 1;
         s.line = Math.min(100, s.los + 10);

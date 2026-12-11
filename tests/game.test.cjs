@@ -482,3 +482,23 @@ test("full deterministic matches reach a final whistle with alternating drives",
     assert.equal(g.storage.size, 0);
   }
 });
+
+test("whole-yard spots keep the gain and yards-to-go display consistent", () => {
+  const g = boot();
+  g.start();
+  g.prepare();
+  g.s.los = 40;
+  g.s.line = 50;
+  g.snap();
+  g.endPlay("tackle", 48.97);
+  g.tick(1.2);
+  assert.equal(g.s.los, 49);
+  assert.equal(g.s.driveYards, 9);
+  assert.equal(g.get("down").textContent, "2ND & 1");
+  g.snap();
+  g.endPlay("tackle", 50.1);
+  g.tick(1.2);
+  assert.equal(g.s.down, 1);
+  assert.equal(g.s.line, 60);
+  assert.equal(g.s.driveYards, 10);
+});

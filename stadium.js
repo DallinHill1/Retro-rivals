@@ -72,7 +72,13 @@
     if (x < -30 || x > W + 70) return;
     const moving = Math.hypot(p.vx || 0, p.vy || 0) > 0.7;
     const frame = moving ? Math.floor(p.anim || time * 12) % 4 : 0;
-    const dir = (p.vx || 0) < -0.5 ? -1 : 1;
+    const dir = moving
+      ? (p.vx || 0) < -0.5
+        ? -1
+        : 1
+      : ["DL", "DB", "S"].includes(p.type)
+        ? -1
+        : 1;
     const fallen = (p.stumble || 0) > 0 || p.fallen;
     g.save();
     g.translate(Math.round(x / 2) * 2, Math.round(y / 2) * 2);
