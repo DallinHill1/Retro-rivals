@@ -1,11 +1,11 @@
-const CACHE = "retro-rivals-pixel-v5-1";
+const CACHE = "retro-rivals-pixel-v5-2";
 const FILES = [
   "./",
   "./index.html",
-  "./styles.css?v=5.1",
-  "./playbook.js?v=5.1",
-  "./stadium.js?v=5.1",
-  "./game.js?v=5.1",
+  "./styles.css?v=5.2",
+  "./playbook.js?v=5.2",
+  "./stadium.js?v=5.2",
+  "./game.js?v=5.2",
   "./manifest.webmanifest",
   "./rivals-pixel.ttf",
   "./icon-180.png",

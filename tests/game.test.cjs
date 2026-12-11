@@ -502,3 +502,25 @@ test("whole-yard spots keep the gain and yards-to-go display consistent", () => 
   assert.equal(g.s.line, 60);
   assert.equal(g.s.driveYards, 10);
 });
+
+test("aiming keeps the clock, routes, and defensive rush at full speed", () => {
+  const normal = boot();
+  const aiming = boot();
+  for (const g of [normal, aiming]) {
+    g.start();
+    g.prepare();
+    g.snap();
+  }
+  aiming.s.drag = { x0: 180, y0: 160, x: 110, y: 175, id: 1 };
+  normal.tick(1);
+  aiming.tick(1);
+  assert.equal(aiming.s.elapsed, normal.s.elapsed);
+  assert.equal(aiming.s.clock, normal.s.clock);
+  for (const key of ["offense", "defense"]) {
+    assert.deepEqual(
+      plain(aiming.s[key].map((p) => [p.x, p.y])),
+      plain(normal.s[key].map((p) => [p.x, p.y])),
+    );
+  }
+  assert.ok(aiming.s.aim);
+});

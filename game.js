@@ -1012,8 +1012,7 @@
       return;
     }
     if (s.mode !== "live") return;
-    const slow = s.drag && s.carrier === s.qb && !s.qb.running ? 0.3 : 1,
-      sim = dt * slow;
+    const sim = dt;
     s.elapsed += sim;
     if (!s.ot && !s.conv) s.clock = Math.max(0, s.clock - sim * CLOCK_RATE);
     s.grace = Math.max(0, s.grace - sim);
